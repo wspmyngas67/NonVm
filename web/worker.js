@@ -1,4 +1,7 @@
-// Standard workers use importScripts instead of ES module imports
+// Shim for CommonJS modules loaded in a browser environment
+self.exports = {};
+self.module = { exports: self.exports };
+
 try {
     importScripts('../assets/index.min.js');
 } catch (e) {
@@ -9,7 +12,14 @@ async function startWorker() {
     try {
         self.postMessage({ type: 'status', msg: "1. Worker started. Wasmoon loaded." });
 
-        // Wasmoon exposes LuaFactory globally when loaded via importScripts
+        // Wasmoon might attach LuaFactory to the fake exports, or globally.
+        // We check both to be safe.
+        const LuaFactory = self.LuaFactory || (self.exports && self.exports.LuaFactory);
+
+        if (!LuaFactory) {
+            throw new Error("LuaFactory not found. Wasmoon script loaded but didn't export correctly.");
+        }
+
         const factory = new LuaFactory('../assets/liblua5.1.wasm');
         const lua = await factory.createEngine();
 

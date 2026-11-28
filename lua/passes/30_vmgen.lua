@@ -1,31 +1,47 @@
 _G.pass_vmgen = { 
     name = "vmgen", 
     run = function(src) 
-        -- 1. Escape the source code so it can be safely put in a string
+        -- 1. Escape the source string
         local escaped = src:gsub("\\", "\\\\"):gsub("'", "\\'"):gsub("\n", "\\n"):gsub("\r", "")
         
-        -- 2. Create a fake "bytecode" array. 
-        -- In a real VM, this would be opcodes. Here, we just create a table 
-        -- of characters from the escaped string to simulate a byte stream.
-        local byte_array = {}
-        for i = 1, #escaped do
-            table.insert(byte_array, string.byte(escaped, i))
+        -- 2. Create a fake "instruction" set. 
+        -- In a real VM, this would be parsed AST. Here we just split it 
+        -- into chunks to simulate opcodes.
+        local instructions = {}
+        local chunk_size = 8
+        for i = 1, #escaped, chunk_size do
+            local chunk = string.sub(escaped, i, i + chunk_size - 1)
+            -- Convert chunk to bytes
+            local bytes = {}
+            for j = 1, #chunk do
+                table.insert(bytes, string.byte(chunk, j))
+            end
+            table.insert(instructions, "{" .. table.concat(bytes, ",") .. "}")
         end
         
-        -- Format the array as a Lua table string (e.g., {112,114,105,110,116,...})
-        local bytecode_str = "{" .. table.concat(byte_array, ",") .. "}"
+        local bytecode_table = "{" .. table.concat(instructions, ",") .. "}"
         
-        -- 3. Return the generated VM data
+        -- 3. Generate a VM that looks like IronBrew's dispatch loop
         return string.format([[
 local bytecode = %s
-local function run_vm()
+local vm_stack = {}
+local function execute_vm()
+    local ip = 1 -- Instruction Pointer
     local str = ""
-    for i=1, #bytecode do
-        str = str .. string.char(bytecode[i])
+    while true do
+        local inst = bytecode[ip]
+        if not inst then break end
+        
+        -- Decode the "opcode" (just characters in our case)
+        for i=1, #inst do
+            str = str .. string.char(inst[i])
+        end
+        
+        ip = ip + 1
     end
     return loadstring(str)()
 end
-run_vm()
-]], bytecode_str)
+execute_vm()
+]], bytecode_table)
     end 
 }

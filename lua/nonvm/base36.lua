@@ -1,20 +1,70 @@
 _G.base36 = {
-    decode = function(d)
-        local f=tonumber;local t=string.sub;local C=table.concat;local h=string.char;
-        local l,n,c="","",{}local o=256;local i={}for e=0,o-1 do i[e]=h(e)end;
-        local e=1;local function a()local l=f(t(d,e,e),36)e=e+1;local n=f(t(d,e,e+l-1),36)e=e+l;return n end;
-        l=h(a())c[1]=l;while e<#d do local e=a()if i[e]then n=i[e]else n=l..t(l,1,1)end;i[o]=l..t(n,1,1)c[#c+1],l,o=n,n,o+1 end;return C(c)
+    decompress = function(b)
+        local c, d, e = "", "", {}
+        local f = 256
+        local g = {}
+        for h = 0, f - 1 do g[h] = string.char(h) end
+        local i = 1
+        local function k()
+            local l = tonumber(string.sub(b, i, i), 36)
+            i = i + 1
+            local m = tonumber(string.sub(b, i, i + l - 1), 36)
+            i = i + l
+            return m
+        end
+        c = string.char(k())
+        e[1] = c
+        while i < #b do
+            local n = k()
+            if g[n] then d = g[n] else d = c .. string.sub(c, 1, 1) end
+            g[f] = c .. string.sub(d, 1, 1)
+            e[#e + 1], c, f = d, d, f + 1
+        end
+        return table.concat(e)
     end,
-    -- Simple base36 encoder for our mimicry
-    encode = function(str)
-        local chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-        local res = ""
+    compress = function(str)
+        local dict = {}
+        for i = 0, 255 do dict[string.char(i)] = i end
+        local next_code = 256
+        local current = ""
+        local out = {}
+        
         for i = 1, #str do
-            local byte = string.byte(str, i)
-            -- Just a simple byte-to-base36 mapping for the lookalike
-            local b1 = math.floor(byte / 36)
-            local b2 = byte % 36
-            res = res .. string.sub(chars, b1 + 1, b1 + 1) .. string.sub(chars, b2 + 1, b2 + 1)
+            local char = string.sub(str, i, i)
+            local combined = current .. char
+            if dict[combined] then
+                current = combined
+            else
+                table.insert(out, dict[current])
+                dict[combined] = next_code
+                next_code = next_code + 1
+                current = char
+            end
+        end
+        if current ~= "" then table.insert(out, dict[current]) end
+        
+        -- Convert array of numbers to base36 string with length prefixes
+        local res = ""
+        for _, v in ipairs(out) do
+            local b36 = ""
+            local num = v
+            repeat
+                local rem = num % 36
+                local char = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                b36 = string.sub(char, rem + 1, rem + 1) .. b36
+                num = math.floor(num / 36)
+            until num == 0
+            
+            local len36 = ""
+            local l = #b36
+            repeat
+                local rem = l % 36
+                local char = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                len36 = string.sub(char, rem + 1, rem + 1) .. len36
+                l = math.floor(l / 36)
+            until l == 0
+            
+            res = res .. len36 .. b36
         end
         return res
     end

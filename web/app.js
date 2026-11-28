@@ -3,16 +3,19 @@ const outputEl = document.getElementById('output');
 const btn = document.getElementById('obfuscate-btn');
 const copyBtn = document.getElementById('copy-btn');
 
-// 1. Define the worker code as a string (no importScripts needed)
 const workerCode = `
 self.onmessage = async (e) => {
     if (e.data.type === 'obfuscate') {
         try {
-            const { LuaFactory, code } = e.data;
+            const { code } = e.data;
             
             self.postMessage({ type: 'status', msg: "Initializing VM..." });
             
-            // Use the LuaFactory passed from the main thread
+            // The factory is globally available from the CDN script
+            const LuaFactory = self.LuaFactory;
+            if (!LuaFactory) throw new Error("LuaFactory still not found in worker.");
+            
+            // Point to your LOCAL .wasm file (up one level from /web/)
             const factory = new LuaFactory('../assets/liblua5.1.wasm');
             const lua = await factory.createEngine();
             
@@ -46,31 +49,24 @@ self.onmessage = async (e) => {
         }
     }
 };
-`;
 
-// 2. Create a Blob URL for the worker
-const blob = new Blob([workerCode], { type: 'application/javascript' });
+// Inject the CDN import into the blob worker so it has LuaFactory too
+const cdnScript = "importScripts('https://cdn.jsdelivr.net/npm/wasmoon@1.16.0/dist/index.js');";
+const blob = new Blob([cdnScript, workerCode], { type: 'application/javascript' });
 const worker = new Worker(URL.createObjectURL(blob));
 
 let isReady = false;
 
-// Enable the button once the main window loads
 window.onload = () => {
-    if (window.LuaFactory || window.exports?.LuaFactory) {
+    if (window.LuaFactory) {
         isReady = true;
         btn.innerText = 'Obfuscate';
         btn.disabled = false;
         outputEl.value = "Ready.";
     } else {
-        outputEl.value = "Error: LuaFactory not found in main window. Check index.min.js.";
+        outputEl.value = "Error: LuaFactory not found in main window. CDN might be blocked.";
         btn.innerText = 'Error';
     }
-};
-
-worker.onerror = (e) => {
-    outputEl.value = `Worker Crash: ${e.message}`;
-    btn.innerText = 'Obfuscate';
-    btn.disabled = false;
 };
 
 worker.onmessage = (e) => {
@@ -98,19 +94,5 @@ btn.addEventListener('click', () => {
     outputEl.value = '';
     copyBtn.style.display = 'none';
     
-    // Pass the factory from the main thread to the worker
-    const LuaFactory = window.LuaFactory || (window.exports && window.exports.LuaFactory);
-    
-    worker.postMessage({ 
-        type: 'obfuscate', 
-        code: code, 
-        LuaFactory: LuaFactory 
-    });
-});
-
-copyBtn.addEventListener('click', () => {
-    outputEl.select();
-    document.execCommand('copy');
-    copyBtn.innerText = 'Copied!';
-    setTimeout(() => copyBtn.innerText = 'Copy', 2000);
+    worker.postMessage({ type: 'obfuscate', code: code });
 });

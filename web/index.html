@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NonVm Obfuscator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>NonVm</h1>
+        <span class="tagline">// no vm nuhuh</span>
+    </header>
+    
+    <main>
+        <div class="panel">
+            <div class="panel-header">
+                <span>Input (Lua 5.1)</span>
+            </div>
+            <textarea id="input" placeholder="print('Hello, world!')" spellcheck="false"></textarea>
+        </div>
+
+        <div class="controls">
+            <button id="obfuscate-btn" disabled>Loading VM...</button>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <span>Output</span>
+                <button id="copy-btn" style="display:none;">Copy</button>
+            </div>
+            <textarea id="output" readonly placeholder="Output will appear here..." spellcheck="false"></textarea>
+        </div>
+    </main>
+
+    <footer>
+        Runs entirely in your browser via WebAssembly. No data leaves your device.
+    </footer>
+
+    <script src="app.js" type="module"></script>
+</body>
+</html>

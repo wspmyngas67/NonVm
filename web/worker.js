@@ -1,18 +1,24 @@
+// Load local Wasmoon as a classic script (importScripts works in Workers)
+try {
+    importScripts('../assets/index.min.js');
+} catch (e) {
+    self.postMessage({ type: 'error', message: "Failed to load local Wasmoon: " + e.message });
+}
+
 async function startWorker() {
     try {
-        self.postMessage({ type: 'status', msg: "1. Worker started. Loading Wasmoon (ESM)..." });
+        self.postMessage({ type: 'status', msg: "1. Worker started. Wasmoon loaded locally." });
 
-        // Use jsDelivr's +esm endpoint for a clean ES Module export
-        const { LuaFactory } = await import('https://cdn.jsdelivr.net/npm/wasmoon@1.16.0/+esm');
-
-        if (!LuaFactory) {
-            throw new Error("LuaFactory was not found in the module export.");
+        // Check if LuaFactory was exposed globally
+        if (typeof LuaFactory === 'undefined') {
+            throw new Error("LuaFactory is not defined. The local index.min.js may not be a proper browser build.");
         }
 
-        self.postMessage({ type: 'status', msg: "2. Wasmoon loaded. Initializing VM..." });
+        self.postMessage({ type: 'status', msg: "2. LuaFactory found. Initializing VM..." });
 
-        // Initialize the factory (it will fetch its own .wasm from the CDN)
-        const factory = new LuaFactory();
+        // Initialize the factory. 
+        // Note: If your index.min.js expects a .wasm path, pass it here:
+        const factory = new LuaFactory('../assets/liblua5.1.wasm');
         const lua = await factory.createEngine();
 
         self.postMessage({ type: 'status', msg: "3. Lua VM created. Loading scripts..." });

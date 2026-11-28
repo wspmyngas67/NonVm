@@ -1,29 +1,17 @@
-// Shim for CommonJS modules loaded in a browser environment
-self.exports = {};
-self.module = { exports: self.exports };
-
-try {
-    importScripts('../assets/index.min.js');
-} catch (e) {
-    self.postMessage({ type: 'error', message: "Failed to load Wasmoon JS: " + e.message });
-}
-
 async function startWorker() {
     try {
-        self.postMessage({ type: 'status', msg: "1. Worker started. Wasmoon loaded." });
+        self.postMessage({ type: 'status', msg: "1. Worker started. Loading Wasmoon from ESM..." });
 
-        // Wasmoon might attach LuaFactory to the fake exports, or globally.
-        // We check both to be safe.
-        const LuaFactory = self.LuaFactory || (self.exports && self.exports.LuaFactory);
+        // Use ESM CDN to load a browser-compatible version of Wasmoon
+        const { LuaFactory } = await import('https://esm.sh/wasmoon-lua5.1');
 
-        if (!LuaFactory) {
-            throw new Error("LuaFactory not found. Wasmoon script loaded but didn't export correctly.");
-        }
+        self.postMessage({ type: 'status', msg: "2. Wasmoon loaded. Initializing .wasm..." });
 
+        // Pass the path to your local .wasm file
         const factory = new LuaFactory('../assets/liblua5.1.wasm');
         const lua = await factory.createEngine();
 
-        self.postMessage({ type: 'status', msg: "2. Lua 5.1 VM created. Loading scripts..." });
+        self.postMessage({ type: 'status', msg: "3. Lua 5.1 VM created. Loading scripts..." });
 
         const files = [
             'lua/nonvm/banner.lua',
@@ -46,7 +34,7 @@ async function startWorker() {
             await lua.doString(code);
         }
 
-        self.postMessage({ type: 'status', msg: "3. All scripts loaded. Ready!" });
+        self.postMessage({ type: 'status', msg: "4. All scripts loaded. Ready!" });
         self.postMessage({ type: 'ready' });
 
         self.onmessage = async (e) => {

@@ -1,23 +1,17 @@
 async function startWorker() {
     try {
-        self.postMessage({ type: 'status', msg: "1. Worker started. Loading Wasmoon from ESM..." });
+        self.postMessage({ type: 'status', msg: "1. Worker started. Loading standard Wasmoon from ESM..." });
 
-        // Import the module and capture all exports
-        const wasmoon = await import('https://esm.sh/wasmoon-lua5.1');
-        
-        // The constructor might be the default export, or inside LuaFactory
-        const LuaFactory = wasmoon.LuaFactory || wasmoon.default?.LuaFactory || wasmoon.default;
+        // Use standard wasmoon (which definitely has LuaFactory)
+        const { LuaFactory } = await import('https://esm.sh/wasmoon');
 
-        if (!LuaFactory) {
-            throw new Error("Could not find LuaFactory in the module exports.");
-        }
+        self.postMessage({ type: 'status', msg: "2. Wasmoon loaded. Initializing VM..." });
 
-        self.postMessage({ type: 'status', msg: "2. Wasmoon loaded. Initializing .wasm..." });
-
-        const factory = new LuaFactory('../assets/liblua5.1.wasm');
+        // Initialize the engine. It will fetch its own .wasm automatically.
+        const factory = new LuaFactory();
         const lua = await factory.createEngine();
 
-        self.postMessage({ type: 'status', msg: "3. Lua 5.1 VM created. Loading scripts..." });
+        self.postMessage({ type: 'status', msg: "3. Lua VM created. Loading scripts..." });
 
         const files = [
             'lua/nonvm/banner.lua',

@@ -3,7 +3,7 @@ const outputEl = document.getElementById('output');
 const btn = document.getElementById('obfuscate-btn');
 const copyBtn = document.getElementById('copy-btn');
 
-// NO module type
+// Create standard worker (NO { type: 'module' })
 const worker = new Worker('worker.js');
 let isReady = false;
 
@@ -33,7 +33,7 @@ worker.onmessage = (e) => {
 
 btn.innerText = 'Loading VM...';
 btn.disabled = true;
-outputEl.value = ""; // Clear output for the status logs
+outputEl.value = "Starting...\n";
 
 btn.addEventListener('click', () => {
     if (!isReady) return;

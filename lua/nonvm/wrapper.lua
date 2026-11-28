@@ -15,10 +15,10 @@ local Unpack       = unpack or table.unpack;
 local ToNumber     = tonumber;
 ]]
     
-    -- Compress the VM code
+    -- Compress the inner code using Base36 LZW
     local compressed = _G.base36.compress(inner_code)
     
-    -- The final IronBrew shell
+    -- Build the IronBrew shell
     local shell = string.format([[
 %s
 %s
@@ -46,8 +46,6 @@ local function decompress(b)
     return Concat(e)
 end
 local ByteString = decompress('%s');
-
--- Fake XOR / VM dispatch loop to look authentic
 local o = function(e, n)
     local l, o = 1, 0
     while e > 0 and n > 0 do
@@ -63,17 +61,16 @@ local o = function(e, n)
     end
     return o
 end
-
 local function L()
     return {ByteString, {}, nil, {}}
 end
 local function E(...)
     return { ... }, Select('#', ...)
 end
-local function s(e, f, c)
+local function run_vm(e, f, c)
     return loadstring(e[1])()
 end
-return s(L(), {}, GetFEnv())();
+return run_vm(L(), {}, GetFEnv())();
 ]], banner, preamble, compressed)
     
     return shell

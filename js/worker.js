@@ -1,52 +1,20 @@
 import { LuaFactory } from '../assets/index.min.js';
+
 const factory = new LuaFactory('../assets/liblua5.1.wasm');
 let lua = null;
+
 async function loadLuaFile(path) {
-    const res = await fetch(path);
+    // We are inside /web/ so we must go up one level with ../
+    const res = await fetch('../' + path);
     if (!res.ok) throw new Error(`Failed to load ${path} (HTTP ${res.status})`);
     return await res.text();
-}
-async function loadPrometheus() {
-    const baseUrl = 'https://raw.githubusercontent.com/prometheus-lua/Prometheus/main/src/';
-    const files = [
-        'parser.lua',
-        'generator.lua',
-        'steps/Constants.lua',
-        'steps/AntiTamper.lua',
-        'steps/Vmify.lua',
-        'steps/ControlFlow.lua',
-        'steps/EncryptStrings.lua'
-    ];
-    let combinedCode = "";
-    for (const f of files) {
-        const res = await fetch(baseUrl + f);
-        if (!res.ok) throw new Error(`Failed to fetch Prometheus ${f}`);
-        let code = await res.text();
-        code = code.replace(/local\s+\w+\s*=\s*require\([^)]+\)/g, '');
-        combinedCode += code + "\n\n";
-    }
-    combinedCode += `
-_G.prometheus_obfuscate = function(src)
-    local ast = Prometheus.Parse(src) 
-    local steps = {
-        Prometheus.Steps.Constants,
-        Prometheus.Steps.EncryptStrings,
-        Prometheus.Steps.ControlFlow,
-        Prometheus.Steps.Vmify
-    }
-    for _, step in ipairs(steps) do
-        ast = step(ast)
-    end
-    return Prometheus.Generate(ast)
-end
-    `;
-    return combinedCode;
 }
 
 async function init() {
     try {
         lua = await factory.createEngine();
-        const localFiles = [
+        
+        const files = [
             'lua/nonvm/banner.lua',
             'lua/nonvm/base36.lua',
             'lua/nonvm/xor.lua',
@@ -60,12 +28,10 @@ async function init() {
             'lua/main.lua'
         ];
 
-        for (const f of localFiles) {
+        for (const f of files) {
             const code = await loadLuaFile(f);
             await lua.doString(code);
         }
-        const promCode = await loadPrometheus();
-        await lua.doString(promCode);
 
         self.postMessage({ type: 'ready' });
     } catch (err) {
@@ -73,3 +39,23 @@ async function init() {
         self.postMessage({ type: 'error', message: err.toString() });
     }
 }
+
+init();
+
+self.onmessage = async (e) => {
+    if (e.data.type === 'obfuscate') {
+        try {
+            lua.global.set('__js_input', e.data.code);
+            
+            const result = await lua.doString(`
+                local out = obfuscate(__js_input)
+                return out
+            `);
+            
+            self.postMessage({ type: 'result', result: result });
+        } catch (err) {
+            console.error("Obfuscation Error:", err);
+            self.postMessage({ type: 'error', message: err.toString() });
+        }
+    }
+};

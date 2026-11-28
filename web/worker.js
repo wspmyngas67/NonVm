@@ -1,17 +1,21 @@
-// Since the worker is in /web/, we need to go up one level to find /assets/
-const ASSET_PATH = '../assets';
-
-async function init() {
+// We use dynamic import inside a try/catch to catch missing file errors
+async function startWorker() {
     try {
-        // Load the Wasmoon wrapper dynamically
-        // (If this fails, we send the error to the UI instead of crashing silently)
-        const module = await import(`${ASSET_PATH}/index.min.js`);
-        const LuaFactory = module.LuaFactory;
-        
-        const factory = new LuaFactory(`${ASSET_PATH}/liblua5.1.wasm`);
+        self.postMessage({ type: 'status', msg: "1. Worker started. Loading Wasmoon..." });
+
+        // 1. Load Wasmoon JS from assets folder (up one level)
+        const wasmoonModule = await import('../assets/index.min.js');
+        const LuaFactory = wasmoonModule.LuaFactory;
+
+        self.postMessage({ type: 'status', msg: "2. Wasmoon JS loaded. Initializing .wasm..." });
+
+        // 2. Initialize the Lua 5.1 factory
+        const factory = new LuaFactory('../assets/liblua5.1.wasm');
         const lua = await factory.createEngine();
-        
-        // Fetch Lua files from the root /lua/ folder
+
+        self.postMessage({ type: 'status', msg: "3. Lua 5.1 VM created. Loading Lua scripts..." });
+
+        // 3. Load all our custom Lua files
         const files = [
             'lua/nonvm/banner.lua',
             'lua/nonvm/base36.lua',
@@ -27,35 +31,43 @@ async function init() {
         ];
 
         for (const f of files) {
-            const res = await fetch(`../${f}`);
-            if (!res.ok) throw new Error(`Failed to load ${f}`);
+            // Fetch from root (up one level from /web/)
+            const res = await fetch('../' + f);
+            if (!res.ok) throw new Error(`Failed to load ${f} (HTTP ${res.status})`);
             const code = await res.text();
+            
+            // Execute the Lua script in the VM
             await lua.doString(code);
         }
 
-        // Tell UI we are ready
+        self.postMessage({ type: 'status', msg: "4. All Lua scripts loaded. Ready!" });
+
+        // 4. Tell the UI we are ready to obfuscate
         self.postMessage({ type: 'ready' });
 
-        // Handle obfuscation requests
+        // 5. Handle the obfuscation request
         self.onmessage = async (e) => {
             if (e.data.type === 'obfuscate') {
                 try {
                     lua.global.set('__js_input', e.data.code);
+                    
                     const result = await lua.doString(`
                         local out = obfuscate(__js_input)
                         return out
                     `);
+                    
                     self.postMessage({ type: 'result', result: result });
-                } catch (err) {
-                    self.postMessage({ type: 'error', message: err.toString() });
+                } catch (luaErr) {
+                    self.postMessage({ type: 'error', message: "Lua Error: " + luaErr.toString() });
                 }
             }
         };
 
     } catch (err) {
-        // Send the exact error back to the UI
-        self.postMessage({ type: 'error', message: "INIT FAILED: " + err.toString() });
+        // If ANYTHING fails (fetch, import, wasm init), catch it and send to UI
+        self.postMessage({ type: 'error', message: "Worker Init Failed: " + err.toString() });
     }
 }
 
-init();
+// Start the process
+startWorker();

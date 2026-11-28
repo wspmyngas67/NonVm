@@ -1,4 +1,8 @@
-// Load local Wasmoon as a classic script (importScripts works in Workers)
+// 1. Create a fake CommonJS environment for your local file
+self.exports = {};
+self.module = { exports: self.exports };
+
+// 2. Load your local Wasmoon file
 try {
     importScripts('../assets/index.min.js');
 } catch (e) {
@@ -7,21 +11,20 @@ try {
 
 async function startWorker() {
     try {
-        self.postMessage({ type: 'status', msg: "1. Worker started. Wasmoon loaded locally." });
+        // 3. Find LuaFactory in either the global scope or the fake exports
+        const LuaFactory = self.LuaFactory || (self.exports && self.exports.LuaFactory);
 
-        // Check if LuaFactory was exposed globally
-        if (typeof LuaFactory === 'undefined') {
-            throw new Error("LuaFactory is not defined. The local index.min.js may not be a proper browser build.");
+        if (!LuaFactory) {
+            throw new Error("LuaFactory not found. The file loaded, but didn't export it.");
         }
 
-        self.postMessage({ type: 'status', msg: "2. LuaFactory found. Initializing VM..." });
+        self.postMessage({ type: 'status', msg: "1. Wasmoon loaded. Initializing VM..." });
 
-        // Initialize the factory. 
-        // Note: If your index.min.js expects a .wasm path, pass it here:
+        // 4. Use your local .wasm file
         const factory = new LuaFactory('../assets/liblua5.1.wasm');
         const lua = await factory.createEngine();
 
-        self.postMessage({ type: 'status', msg: "3. Lua VM created. Loading scripts..." });
+        self.postMessage({ type: 'status', msg: "2. Lua VM created. Loading scripts..." });
 
         const files = [
             'lua/nonvm/banner.lua',
@@ -44,7 +47,7 @@ async function startWorker() {
             await lua.doString(code);
         }
 
-        self.postMessage({ type: 'status', msg: "4. All scripts loaded. Ready!" });
+        self.postMessage({ type: 'status', msg: "3. All scripts loaded. Ready!" });
         self.postMessage({ type: 'ready' });
 
         self.onmessage = async (e) => {

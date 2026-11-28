@@ -1,5 +1,6 @@
 _G.ironbrew_wrap = function(inner_code)
     local banner = _G.get_banner()
+    
     local preamble = [[
 local Byte         = string.byte;
 local Char         = string.char;
@@ -13,8 +14,11 @@ local Select       = select;
 local Unpack       = unpack or table.unpack;
 local ToNumber     = tonumber;
 ]]
+    
+    -- Compress the VM code
     local compressed = _G.base36.compress(inner_code)
-  
+    
+    -- The final IronBrew shell
     local shell = string.format([[
 %s
 %s
@@ -42,7 +46,8 @@ local function decompress(b)
     return Concat(e)
 end
 local ByteString = decompress('%s');
--- Dummy VM dispatch to look like IronBrew
+
+-- Fake XOR / VM dispatch loop to look authentic
 local o = function(e, n)
     local l, o = 1, 0
     while e > 0 and n > 0 do
@@ -58,6 +63,7 @@ local o = function(e, n)
     end
     return o
 end
+
 local function L()
     return {ByteString, {}, nil, {}}
 end

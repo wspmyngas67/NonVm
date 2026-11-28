@@ -12,13 +12,11 @@ async function loadLuaFile(path) {
 async function init() {
     try {
         lua = await factory.createEngine();
-        
         const files = [
-            'lua/config.lua',
-            'lua/ironbrew/banner.lua',
-            'lua/ironbrew/base36.lua',
-            'lua/ironbrew/xor.lua',
-            'lua/ironbrew/wrapper.lua',
+            'lua/nonvm/banner.lua',
+            'lua/nonvm/base36.lua',
+            'lua/nonvm/xor.lua',
+            'lua/nonvm/wrapper.lua',
             'lua/passes/00_parse.lua',
             'lua/passes/10_controlflow.lua',
             'lua/passes/20_constants.lua',
@@ -45,9 +43,10 @@ init();
 self.onmessage = async (e) => {
     if (e.data.type === 'obfuscate') {
         try {
+            // Pass the JS string to the Lua VM
             lua.global.set('__js_input', e.data.code);
             
-            // Call our Lua orchestrator (no preset needed anymore)
+            // Execute the obfuscation pipeline
             const result = await lua.doString(`
                 local out = obfuscate(__js_input)
                 return out

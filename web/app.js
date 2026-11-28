@@ -3,19 +3,19 @@ const outputEl = document.getElementById('output');
 const btn = document.getElementById('obfuscate-btn');
 const copyBtn = document.getElementById('copy-btn');
 
-// Since worker.js is now in the same folder, the path is just 'worker.js'
+// NO module type
 const worker = new Worker('worker.js');
-
 let isReady = false;
 
 worker.onerror = (e) => {
-    outputEl.value = `Worker Error: ${e.message}\nFile: ${e.filename}:${e.lineno}`;
-    btn.innerText = 'Obfuscate (Error)';
-    btn.disabled = false;
+    outputEl.value = `Worker Crash:\nMessage: ${e.message}\nFile: ${e.filename}\nLine: ${e.lineno}`;
+    btn.innerText = 'Error';
 };
 
 worker.onmessage = (e) => {
-    if (e.data.type === 'ready') {
+    if (e.data.type === 'status') {
+        outputEl.value += e.data.msg + "\n";
+    } else if (e.data.type === 'ready') {
         isReady = true;
         btn.innerText = 'Obfuscate';
         btn.disabled = false;
@@ -25,7 +25,7 @@ worker.onmessage = (e) => {
         btn.innerText = 'Obfuscate';
         btn.disabled = false;
     } else if (e.data.type === 'error') {
-        outputEl.value = `Lua Error: ${e.data.message}`;
+        outputEl.value += "\n" + e.data.message;
         btn.innerText = 'Obfuscate';
         btn.disabled = false;
     }
@@ -33,6 +33,7 @@ worker.onmessage = (e) => {
 
 btn.innerText = 'Loading VM...';
 btn.disabled = true;
+outputEl.value = ""; // Clear output for the status logs
 
 btn.addEventListener('click', () => {
     if (!isReady) return;

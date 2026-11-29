@@ -5,6 +5,8 @@ package.path = "./?.lua;./?/init.lua;" .. package.path
 
 local FILES = {
     "tests/roundtrip.lua",
+    "tests/compress_roundtrip.lua",
+    "tests/serializer_roundtrip.lua",
 }
 
 local failed = 0

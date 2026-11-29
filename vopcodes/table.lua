@@ -12,7 +12,7 @@ Registry.register({
     GetObfuscated = function()
         return "Stk[Inst[OP_A]]=Stk[Inst[OP_B]][Stk[Inst[OP_C]]];"
     end,
-    Mutate = function() end,
+    Mutate = function(self, ins) end,
 })
 
 -- GetTable: constant C
@@ -24,7 +24,7 @@ Registry.register({
     GetObfuscated = function()
         return "Stk[Inst[OP_A]]=Stk[Inst[OP_B]][Inst[OP_C]];"
     end,
-    Mutate = function(ins)
+    Mutate = function(self, ins)
         ins.C = ins.C - 255
         ins.ConstantMask = ins.ConstantMask + 4
     end,
@@ -39,7 +39,7 @@ Registry.register({
     GetObfuscated = function()
         return "Stk[Inst[OP_A]][Stk[Inst[OP_B]]]=Stk[Inst[OP_C]];"
     end,
-    Mutate = function() end,
+    Mutate = function(self, ins) end,
 })
 
 -- SetTable: constant B
@@ -51,7 +51,7 @@ Registry.register({
     GetObfuscated = function()
         return "Stk[Inst[OP_A]][Inst[OP_B]]=Stk[Inst[OP_C]];"
     end,
-    Mutate = function(ins)
+    Mutate = function(self, ins)
         ins.B = ins.B - 255
         ins.ConstantMask = ins.ConstantMask + 2
     end,
@@ -66,7 +66,7 @@ Registry.register({
     GetObfuscated = function()
         return "Stk[Inst[OP_A]][Stk[Inst[OP_B]]]=Inst[OP_C];"
     end,
-    Mutate = function(ins)
+    Mutate = function(self, ins)
         ins.C = ins.C - 255
         ins.ConstantMask = ins.ConstantMask + 4
     end,
@@ -76,7 +76,7 @@ Registry.register({
     Name = "NewTable",
     IsInstruction = function(self, ins) return ins.OpCode == "NewTable" end,
     GetObfuscated = function() return "Stk[Inst[OP_A]]={};" end,
-    Mutate = function() end,
+    Mutate = function(self, ins) end,
 })
 
 Registry.register({
@@ -85,7 +85,7 @@ Registry.register({
     GetObfuscated = function()
         return "local Idx=1;while Inst[OP_C]>0 and Stk[Inst[OP_B]][Idx]~=nil do Stk[Inst[OP_A]][Idx]=Stk[Inst[OP_B]][Idx];Idx=Idx+1 end;"
     end,
-    Mutate = function() end,
+    Mutate = function(self, ins) end,
 })
 
 -- Self: register C
@@ -97,7 +97,7 @@ Registry.register({
     GetObfuscated = function()
         return "Stk[Inst[OP_A]]=Stk[Inst[OP_B]][Stk[Inst[OP_C]]];Stk[Inst[OP_A]+1]=Stk[Inst[OP_B]];"
     end,
-    Mutate = function() end,
+    Mutate = function(self, ins) end,
 })
 
 -- Self: constant C
@@ -109,7 +109,7 @@ Registry.register({
     GetObfuscated = function()
         return "Stk[Inst[OP_A]]=Stk[Inst[OP_B]][Inst[OP_C]];Stk[Inst[OP_A]+1]=Stk[Inst[OP_B]];"
     end,
-    Mutate = function(ins)
+    Mutate = function(self, ins)
         ins.C = ins.C - 255
         ins.ConstantMask = ins.ConstantMask + 4
     end,

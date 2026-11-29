@@ -7,9 +7,9 @@ Registry.register({
     Name = "Call",
     IsInstruction = function(self, ins) return ins.OpCode == "Call" end,
     GetObfuscated = function()
-        return "local A=Inst[OP_A];local Results,B=int(Select('#',_R(pcall(Stk[A],Unpack(Stk,A+1,Inst[OP_C])))))if B then for Idx=1,Results-1 do Stk[A+Idx-1]=nil end;A,Results=Inst[OP_A],Results-1;else break end;for Idx=1,Results do Stk[A+Idx-1]=_R()[Idx]end;InstrPoint=InstrPoint+1;"
+        return "local A=Inst[OP_A];local Results,B=_R(pcall(Stk[A],Unpack(Stk,A+1,Inst[OP_C])))if B then for Idx=1,Results-1 do Stk[A+Idx-1]=nil end;A,Results=Inst[OP_A],Results-1;else error(A[2]) end;for Idx=1,Results do Stk[A+Idx-1]=_R()[Idx]end;InstrPoint=InstrPoint+1;"
     end,
-    Mutate = function() end,
+    Mutate = function(self, ins) end,
 })
 
 Registry.register({
@@ -18,7 +18,7 @@ Registry.register({
     GetObfuscated = function()
         return "local A=Inst[OP_A];return Stk[A](Unpack(Stk,A+1,Inst[OP_C]))"
     end,
-    Mutate = function() end,
+    Mutate = function(self, ins) end,
 })
 
 Registry.register({
@@ -27,7 +27,7 @@ Registry.register({
     GetObfuscated = function()
         return "do return Unpack(Stk,Inst[OP_A],Inst[OP_B]) end;"
     end,
-    Mutate = function() end,
+    Mutate = function(self, ins) end,
 })
 
 Registry.register({
@@ -36,5 +36,5 @@ Registry.register({
     GetObfuscated = function()
         return "local A=Inst[OP_A];local Proto=Proto[Inst[OP_B]];local Upvals={};for Idx=1,Proto[4] do local Inst=Instr[InstrPoint+Idx];Upvals[Idx]=Stk[Inst[OP_B]]end;InstrPoint=InstrPoint+Proto[4];Stk[A]=Wrap(Proto,Upvals,Env);"
     end,
-    Mutate = function() end,
+    Mutate = function(self, ins) end,
 })

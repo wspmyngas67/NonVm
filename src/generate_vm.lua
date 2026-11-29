@@ -1,4 +1,5 @@
--- src/generate_vm.lua (updated)
+-- src/generate_vm.lua
+-- The assembler. Ports Generator.GenerateVM.
 
 local Compress         = require("src.compress")
 local Serialize        = require("src.serializer")
@@ -10,15 +11,23 @@ local Vmp1             = require("runtime.vmp1")
 local Vmp2             = require("runtime.vmp2")
 local Vmp3             = require("runtime.vmp3")
 local DeserializeBody  = require("runtime.deserialize_body")
-local Registry         = require("vopcodes.init")
 
-require("vopcodes.arithmetic")
-require("vopcodes.unary")
-require("vopcodes.compare")
-require("vopcodes.load")
-require("vopcodes.table")
-require("vopcodes.flow")
-require("vopcodes.call")
+-- vopcodes/ may live at repo root or under src/. Try both.
+local function tryRequire(a, b)
+    local ok, mod = pcall(require, a)
+    if ok then return mod end
+    return require(b)
+end
+
+local Registry = tryRequire("src.vopcodes.init", "vopcodes.init")
+
+tryRequire("src.vopcodes.arithmetic", "vopcodes.arithmetic")
+tryRequire("src.vopcodes.unary",      "vopcodes.unary")
+tryRequire("src.vopcodes.compare",    "vopcodes.compare")
+tryRequire("src.vopcodes.load",       "vopcodes.load")
+tryRequire("src.vopcodes.table",      "vopcodes.table")
+tryRequire("src.vopcodes.flow",       "vopcodes.flow")
+tryRequire("src.vopcodes.call",       "vopcodes.call")
 
 local M = {}
 
@@ -76,7 +85,6 @@ function M.GenerateVM(context, settings)
         ConstantMapping   = context.ConstantMapping,
     })
 
-    -- NEW: shuffled ChunkSteps body
     vm[#vm + 1] = DeserializeBody.emit(context, settings)
 
     vm[#vm + 1] = Vmp2.emit()

@@ -1,16 +1,5 @@
 -- src/serializer.lua
 -- SerializeLChunk: emits the obfuscated byte stream consumed by the VM.
--- Wire format matches VMStrings gBits8/16/32 + ChunkStep.Instructions emit.
---
--- Per instruction:
---   gBits8(descriptor)  — bit0 = 0 (real inst), bits1-2 = Type, bits3-5 = Mask
---   gBits16(VIndex)     — virtual opcode index
---   gBits16(A)          — operand A (post-mutate)
---   gBits16(B)          — operand B (short form; Type-dependent extension follows)
---   Type 0: gBits16(C)
---   Type 1: gBits32(B) overwrite  — ABx
---   Type 2: gBits32(B) overwrite  — AsBx
---   Type 3: gBits32(B) + gBits16(C) — AsBx+aux
 
 local M = {}
 
@@ -49,6 +38,7 @@ end
 
 function Serializer:_gBits16(v)
     v = v % 65536
+    if v < 0 then v = v + 65536 end
     self:_pushByte(v % 256)
     self:_pushByte(math.floor(v / 256) % 256)
 end
@@ -103,18 +93,21 @@ function Serializer:_writeInstruction(ins)
     end
     local v = custom.Opcode
     local vIndex = v.VIndex
+
+    -- Snapshot A/B/C/mask so Mutate changes don't leak across serializations
+    local origA, origB, origC, origMask = ins.A, ins.B, ins.C, ins.ConstantMask
+    ins.ConstantMask = 0
+    if v.Mutate then v:Mutate(ins) end
+
     local A, B, C = ins.A, ins.B, ins.C
+    local mask = ins.ConstantMask or 0
+    if mask < 0 or mask > 7 then mask = 0 end
 
     local wireType = 0
     if ins.InstructionType == "ABx" then wireType = 1
     elseif ins.InstructionType == "AsBx" then wireType = 2
     elseif ins.InstructionType == "Data" then wireType = 0
     end
-
-    -- Constant mask: mutators may have set ins.ConstantMask during
-    -- vopcode.Mutate. Pull from that if present.
-    local mask = ins.ConstantMask or 0
-    if mask < 0 or mask > 7 then mask = 0 end
 
     local descriptor = (wireType % 4) * 2 + (mask % 8) * 8
     self:_gBits8(descriptor)
@@ -135,6 +128,9 @@ function Serializer:_writeInstruction(ins)
         self:_gBits16(B % 65536)
         self:_gBits16((C or 0) % 65536)
     end
+
+    -- Restore so a second serialization pass starts fresh
+    ins.A, ins.B, ins.C, ins.ConstantMask = origA, origB, origC, origMask
 end
 
 function Serializer:_emitConstants(consts)

@@ -39,6 +39,7 @@ function M.GenerateSuperOperators(chunk, maxSize, minSize, results)
         local super = { SubOpcodes = {}, IsSuperOperator = true, VIndex = -1 }
         local d = true
         local cutoff = targetCount
+        local skipThis = false
 
         for j = 0, targetCount - 1 do
             if (c + j > #chunk.Instructions - 1) or skip[c + j] then
@@ -51,24 +52,25 @@ function M.GenerateSuperOperators(chunk, maxSize, minSize, results)
         if not d then
             if cutoff < minSize then
                 c = c + cutoff + 1
-                goto continue
-            end
-            targetCount = cutoff
-            super.SubOpcodes = {}
-        end
-
-        for j = 0, targetCount - 1 do
-            local ins = chunk.Instructions[c + j + 1]
-            if ins.CustomData and ins.CustomData.Opcode then
-                super.SubOpcodes[#super.SubOpcodes + 1] = ins.CustomData.Opcode
+                skipThis = true
+            else
+                targetCount = cutoff
+                super.SubOpcodes = {}
             end
         end
 
-        if #super.SubOpcodes > 0 then
-            results[#results + 1] = super
+        if not skipThis then
+            for j = 0, targetCount - 1 do
+                local ins = chunk.Instructions[c + j + 1]
+                if ins.CustomData and ins.CustomData.Opcode then
+                    super.SubOpcodes[#super.SubOpcodes + 1] = ins.CustomData.Opcode
+                end
+            end
+            if #super.SubOpcodes > 0 then
+                results[#results + 1] = super
+            end
+            c = c + targetCount + 1
         end
-        c = c + targetCount + 1
-        ::continue::
     end
 
     for _, sub in ipairs(chunk.Functions) do

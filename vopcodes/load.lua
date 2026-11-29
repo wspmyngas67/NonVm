@@ -8,6 +8,7 @@ Registry.register({
     IsInstruction = function(self, ins) return ins.OpCode == "LoadConst" end,
     GetObfuscated = function() return "Stk[Inst[OP_A]]=Inst[OP_B];" end,
     Mutate = function(ins)
+        ins.B = ins.B + 1   -- 0-based ConstantMap → 1-based Consts
         ins.ConstantMask = ins.ConstantMask + 2
     end,
 })
@@ -49,6 +50,7 @@ Registry.register({
     IsInstruction = function(self, ins) return ins.OpCode == "GetGlobal" end,
     GetObfuscated = function() return "Stk[Inst[OP_A]]=Env[Inst[OP_B]];" end,
     Mutate = function(ins)
+        ins.B = ins.B + 1
         ins.ConstantMask = ins.ConstantMask + 2
     end,
 })
@@ -58,6 +60,7 @@ Registry.register({
     IsInstruction = function(self, ins) return ins.OpCode == "SetGlobal" end,
     GetObfuscated = function() return "Env[Inst[OP_B]]=Stk[Inst[OP_A]];" end,
     Mutate = function(ins)
+        ins.B = ins.B + 1
         ins.ConstantMask = ins.ConstantMask + 2
     end,
 })

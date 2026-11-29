@@ -7,6 +7,7 @@ local FILES = {
     "tests/roundtrip.lua",
     "tests/compress_roundtrip.lua",
     "tests/serializer_roundtrip.lua",
+    "tests/end_to_end.lua",
 }
 
 local failed = 0

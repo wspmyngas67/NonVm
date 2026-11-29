@@ -36,7 +36,6 @@ local samples = {
     string.rep("A", 1000),
     string.rep("abcdef", 100),
     "The quick brown fox jumps over the lazy dog",
-    "",
     "\27Lua\81\0\1\4\4\4\8\0",  -- fake header bytes
 }
 

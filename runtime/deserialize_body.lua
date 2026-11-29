@@ -1,13 +1,12 @@
 -- runtime/deserialize_body.lua
 -- Emits the shuffled ChunkStep loop that fills Chunk[1..4] from the byte stream.
--- Matches Generator.cs's "for i in 0..StepCount" loop.
 
 local M = {}
 
 local SNIPPETS = {
     ParameterCount = "Chunk[3] = gBits8();\n",
 
-    Instructions = [[
+    Instructions = [=[
 for Idx=1,gBits32() do
     local Descriptor = gBits8();
     if (gBit(Descriptor, 1, 1) == 0) then
@@ -31,15 +30,13 @@ for Idx=1,gBits32() do
         Instrs[Idx] = Inst;
     end
 end;
-]],
+]=],
 
     Functions = "for Idx=1,gBits32() do Functions[Idx-1]=Deserialize();end;\n",
 
     LineInfo = "if true then for Idx=1,gBits32() do Lines[Idx]=gBits32();end;end;\n",
 }
 
--- When PreserveLineInfo is false, LineInfo is emitted as a no-op so
--- the byte count matches.
 local LINEINFO_DISABLED = ""
 
 function M.emit(context, settings)

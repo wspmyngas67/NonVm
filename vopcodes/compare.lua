@@ -14,7 +14,7 @@ local function emit2(name, cmpop, skipOnTrue)
                 "if (Stk[Inst[OP_A]] %s Stk[Inst[OP_B]]) ~= (Inst[OP_C] == 0) then InstrPoint=InstrPoint+1 end;",
                 cmpop)
         end,
-        Mutate = function() end,
+        Mutate = function(self, ins) end,
     })
 
     Registry.register({
@@ -27,7 +27,7 @@ local function emit2(name, cmpop, skipOnTrue)
                 "if (Stk[Inst[OP_A]] %s Inst[OP_B]) ~= (Inst[OP_C] == 0) then InstrPoint=InstrPoint+1 end;",
                 cmpop)
         end,
-        Mutate = function(ins)
+        Mutate = function(self, ins)
             ins.B = ins.B - 255
             ins.ConstantMask = ins.ConstantMask + 2
         end,
@@ -44,7 +44,7 @@ Registry.register({
     GetObfuscated = function()
         return "if (Stk[Inst[OP_A]] ~= Inst[OP_C]) then InstrPoint=InstrPoint+1 end;"
     end,
-    Mutate = function() end,
+    Mutate = function(self, ins) end,
 })
 
 Registry.register({
@@ -53,5 +53,5 @@ Registry.register({
     GetObfuscated = function()
         return "Stk[Inst[OP_A]]=Stk[Inst[OP_B]];if (Stk[Inst[OP_A]] ~= Inst[OP_C]) then InstrPoint=InstrPoint+1 end;"
     end,
-    Mutate = function() end,
+    Mutate = function(self, ins) end,
 })

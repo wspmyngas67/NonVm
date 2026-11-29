@@ -94,10 +94,11 @@ function Serializer:_writeInstruction(ins)
     local v = custom.Opcode
     local vIndex = v.VIndex
 
-    -- Snapshot A/B/C/mask so Mutate changes don't leak across serializations
     local origA, origB, origC, origMask = ins.A, ins.B, ins.C, ins.ConstantMask
     ins.ConstantMask = 0
-    if v.Mutate then v:Mutate(ins) end
+    
+    -- FIXED: Do not use colon, pass ins explicitly
+    if v.Mutate then v.Mutate(ins) end
 
     local A, B, C = ins.A, ins.B, ins.C
     local mask = ins.ConstantMask or 0
@@ -129,7 +130,6 @@ function Serializer:_writeInstruction(ins)
         self:_gBits16((C or 0) % 65536)
     end
 
-    -- Restore so a second serialization pass starts fresh
     ins.A, ins.B, ins.C, ins.ConstantMask = origA, origB, origC, origMask
 end
 

@@ -7,7 +7,7 @@ Registry.register({
     Name = "Jmp",
     IsInstruction = function(self, ins) return ins.OpCode == "Jmp" end,
     GetObfuscated = function() return "InstrPoint=Inst[OP_B];" end,
-    Mutate = function(ins)
+    Mutate = function(self, ins)
         ins.B = ins.B + ins.PC + 1
     end,
 })
@@ -18,7 +18,7 @@ Registry.register({
     GetObfuscated = function()
         return "local A=Inst[OP_A];local Step=Stk[A+2];local Idx=Stk[A]+Step;Stk[A]=Idx;if (Step>0 and Idx<=Stk[A+1]) or (Step<=0 and Idx>=Stk[A+1]) then InstrPoint=Inst[OP_B];else InstrPoint=InstrPoint+1;end;"
     end,
-    Mutate = function(ins)
+    Mutate = function(self, ins)
         ins.B = ins.B + ins.PC + 1
     end,
 })
@@ -29,7 +29,7 @@ Registry.register({
     GetObfuscated = function()
         return "local A=Inst[OP_A];local Step=Stk[A+2];if Step>0 then Stk[A+1]=math.floor((Stk[A+1]-Stk[A])/Step);else Stk[A+1]=math.floor((Stk[A]-Stk[A+1])/-Step);end;Stk[A]=Stk[A]+Step;InstrPoint=InstrPoint+1;"
     end,
-    Mutate = function() end,
+    Mutate = function(self, ins) end,
 })
 
 Registry.register({
@@ -38,7 +38,7 @@ Registry.register({
     GetObfuscated = function()
         return "local A=Inst[OP_A];if Stk[A+1]~=nil then Stk[A]=Stk[A+1];else InstrPoint=Inst[OP_B];end;"
     end,
-    Mutate = function(ins)
+    Mutate = function(self, ins)
         ins.B = ins.B + ins.PC + 1
     end,
 })
@@ -47,5 +47,5 @@ Registry.register({
     Name = "Close",
     IsInstruction = function(self, ins) return ins.OpCode == "Close" end,
     GetObfuscated = function() return "for Idx=Inst[OP_A],-1,-1 do Stk[Idx]=nil end;" end,
-    Mutate = function() end,
+    Mutate = function(self, ins) end,
 })
